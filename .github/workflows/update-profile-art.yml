@@ -1,0 +1,46 @@
+name: Update profile art
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # 00:17 UTC = 05:47 IST, daily
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install -r scripts/requirements.txt -r scripts/requirements-portrait.txt
+
+      # Portrait photo: use assets/source-photo.webp if committed, else the one on the portfolio
+      - name: Get portrait photo
+        run: |
+          mkdir -p assets
+          test -f assets/source-photo.webp || curl -sSfL -o assets/source-photo.webp https://rajvyas72002.github.io/projects/portrait.webp
+
+      - name: ASCII portrait + info card
+        run: |
+          python scripts/prep_photo.py assets/source-photo.webp assets/photo-prepped.png
+          python scripts/make_ascii_svg.py
+          python scripts/make_info_card.py
+
+      - name: Contribution heatmap
+        continue-on-error: true
+        run: |
+          python scripts/fetch_contributions.py ${{ github.repository_owner }}
+          python scripts/render_heatmap_svg.py
+
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: refresh profile art [skip ci]"
+          file_pattern: "*.svg data/contributions.json"
