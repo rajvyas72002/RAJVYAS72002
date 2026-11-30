@@ -1,0 +1,5 @@
+# portrait + info card generation
+pillow
+numpy
+opencv-python-headless
+# rembg  # uncomment if your photo still has a background
